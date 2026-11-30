@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-message',
@@ -6,10 +6,11 @@ import { Component, Input } from '@angular/core';
   styleUrls: ['./message.component.css']
 })
 export class MessageComponent {
-  @Input() message: string = "";
-  visible: boolean = true;
+  @Input() message = '';
+  @Input() kind: 'warning' | 'danger' = 'warning';
+  @Output() closed = new EventEmitter<void>();
 
-  close() {
-    this.visible = false;
+  close(): void {
+    this.closed.emit();
   }
 }

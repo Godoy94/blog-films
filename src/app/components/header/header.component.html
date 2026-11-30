@@ -1,5 +1,18 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark" style="height: 80px;">
-  <div class="container">
-    <a class="navbar-brand" href="#">Blog filmes</a>
+<header class="site-header">
+  <div class="container site-header__bar">
+    <a routerLink="/" class="brand">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span>Blog Filmes</span>
+    </a>
+    <nav aria-label="Principal">
+      <ul class="nav-list">
+        <li>
+          <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Posts</a>
+        </li>
+        <li>
+          <a routerLink="/new-post" routerLinkActive="is-active">Novo post</a>
+        </li>
+      </ul>
+    </nav>
   </div>
-</nav>
+</header>
