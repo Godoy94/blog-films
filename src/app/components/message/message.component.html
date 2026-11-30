@@ -1,4 +1,9 @@
-<div *ngIf="visible" class="alert alert-warning alert-dismissible fade show" role="alert">
-    <span>Atenção</span>: {{ message }}
-    <button type="button" class="btn-close" aria-label="Close" (click)="close()"></button>
+<div
+  class="alert alert-dismissible"
+  [class.alert-warning]="kind === 'warning'"
+  [class.alert-danger]="kind === 'danger'"
+  role="alert"
+>
+  <strong>{{ kind === 'danger' ? 'Erro' : 'Atenção' }}:</strong> {{ message }}
+  <button type="button" class="btn-close" aria-label="Fechar aviso" (click)="close()"></button>
 </div>

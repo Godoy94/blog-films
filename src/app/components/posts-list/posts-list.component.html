@@ -1,24 +1,54 @@
-<div class="container">
-  <app-message style="margin-top: 30px;" *ngIf="errorRequests" [message]="errorRequestsMessage" (click)="closEerrorRequestsMessage()"></app-message>
-  <div *ngIf="loading" class="d-flex justify-content-center align-items-center vh-100">
-    <app-loading-spinner></app-loading-spinner>
-  </div>
-  <div class="row">
-    <div *ngFor="let movie of movies" class="col-md-12 mb-3">
-      <div class="card flex-row">
+<app-message *ngIf="errorMessage" kind="danger" [message]="errorMessage" (closed)="errorMessage = ''"></app-message>
 
-        <img [src]="movie.Poster" alt="{{ movie.Title }} poster" class="img-fluid" style="max-width: 200px; height: auto;">
-        <div class="card-body">
-          <div class="card-data">
-            <h5 class="card-title">{{ movie.Title }}</h5>
-            <p class="card-text"><strong>Year:</strong> {{ movie.Year }}</p>
-          </div>
-          <div class="card-button">
-            <button class="btn btn-danger btn-sm" (click)="deletePost(movie.id)">Deletar Post</button>
-            <button class="btn btn-primary btn-sm" (click)="navigateToDetails(movie.imdbID)">Detalhes</button>
-          </div>
+<div *ngIf="loading" class="loading-wrap">
+  <app-loading-spinner></app-loading-spinner>
+</div>
+
+<div *ngIf="!loading && !errorMessage && movies.length === 0" class="empty">
+  <h2>Nenhum post por aqui</h2>
+  <p>Busque um filme ou uma série e salve o primeiro post.</p>
+  <a routerLink="/new-post" class="btn btn-primary">Buscar um título</a>
+</div>
+
+<ul class="post-list" *ngIf="!loading && movies.length">
+  <li *ngFor="let movie of movies; trackBy: trackById">
+    <article class="post-card">
+      <div class="post-card__media">
+        <img
+          *ngIf="shownPoster(movie) as src"
+          [src]="src"
+          [alt]="'Pôster de ' + movie.Title"
+          (error)="hidePoster(movie.imdbID)"
+        />
+        <div *ngIf="!shownPoster(movie)" class="poster-fallback" role="img" [attr.aria-label]="'Sem pôster para ' + movie.Title">
+          Sem pôster
         </div>
       </div>
-    </div>
-  </div>
-</div>
+      <div class="post-card__body">
+        <div>
+          <p class="eyebrow">{{ typeLabel(movie.Type) }} · {{ movie.Year }}</p>
+          <h2 class="post-card__title">{{ movie.Title }}</h2>
+        </div>
+        <div class="post-card__actions" *ngIf="pendingDeleteId !== movie.id">
+          <a class="btn btn-primary btn-sm" [routerLink]="['/details-post', movie.imdbID]">
+            Detalhes<span class="visually-hidden"> de {{ movie.Title }}</span>
+          </a>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="askDelete(movie)">
+            Excluir<span class="visually-hidden"> {{ movie.Title }}</span>
+          </button>
+        </div>
+        <div
+          class="confirm"
+          *ngIf="pendingDeleteId === movie.id"
+          role="group"
+          [attr.aria-label]="'Confirmar exclusão de ' + movie.Title"
+          (keydown.escape)="cancelDelete()"
+        >
+          <p>Excluir este post deste navegador?</p>
+          <button type="button" class="btn btn-danger btn-sm" (click)="confirmDelete(movie)">Excluir</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelDelete()">Cancelar</button>
+        </div>
+      </div>
+    </article>
+  </li>
+</ul>

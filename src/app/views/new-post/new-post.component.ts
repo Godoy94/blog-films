@@ -1,93 +1,106 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { MovieShort, posterUrl, typeLabel } from 'src/app/models/movie';
 import { ApiService } from 'src/app/services/api.service';
 import { DbService } from 'src/app/services/db.service';
-import { MovieShort } from 'src/app/models/movie';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-new-post',
   templateUrl: './new-post.component.html',
   styleUrls: ['./new-post.component.css'],
 })
-export class NewPostComponent {
+export class NewPostComponent implements OnInit {
   searchResults: MovieShort[] = [];
-  searchTerm: string = '';
-  movieExistsDBMessage: string = '';
-  movieNotFoundMessage: string = '';
-  errorRequestsMessage: string = '';
-  errorMessage: string = '';
+  searchTerm = '';
+  notice = '';
+  errorMessage = '';
   loading = false;
-  movieExistsDB: boolean = false;
-  movieNotFound: boolean = false;
-  errorRequests: boolean = false;
+  brokenPosters = new Set<string>();
+
+  posterUrl = posterUrl;
+  typeLabel = typeLabel;
 
   constructor(
     private apiService: ApiService,
     private dbService: DbService,
-    private router: Router
+    private router: Router,
+    private title: Title
   ) {}
 
-  searchMovies() {
-    this.loading = true;
-    if (this.searchTerm.trim() !== '') {
-      this.apiService.searchMovies(this.searchTerm).subscribe(
-        (results) => {
-          if (results != undefined) {
-            this.searchResults = results;
-            this.loading = false;
-          } else {
-            this.loading = false;
-            this.movieNotFound = true;
-            this.movieNotFoundMessage = 'Filme não encontrado';
-          }
-          this.searchTerm = '';
-        },
-        (error) => {
-          this.loading = false;
-          this.errorRequests = true;
-          this.errorRequestsMessage = error.message;
-          this.searchTerm = '';
-        }
-      );
-    }
+  ngOnInit(): void {
+    this.title.setTitle('Novo post · Blog Filmes');
   }
 
-  addMovieToDb(movie: MovieShort) {
+  get apiReady(): boolean {
+    return this.apiService.isConfigured();
+  }
+
+  searchMovies(): void {
+    this.notice = '';
+    this.errorMessage = '';
+    const term = this.searchTerm.trim();
+    if (!term) {
+      this.loading = false;
+      this.searchResults = [];
+      this.notice = 'Digite um título para buscar.';
+      return;
+    }
+
     this.loading = true;
-    this.closEerrorRequestsMessage();
-    this.dbService.getMovieById(movie.imdbID).subscribe((exists) => {
-      if (exists) {
+    this.apiService.searchMovies(term).subscribe({
+      next: (results) => {
         this.loading = false;
-        this.movieExistsDB = true;
-        this.movieExistsDBMessage = 'Filme existente na base de dados!';
-        return;
-      } else {
-        this.dbService.postMovie(movie).subscribe(
-          () => {
-            this.router.navigate(['/']);
-          },
-          (error) => {
-            this.loading = false;
-            this.errorRequests = true;
-            this.errorRequestsMessage = error.message;
-          }
-        );
-      }
+        this.searchResults = results;
+        this.notice = results.length === 0 ? 'Nenhum título encontrado para essa busca.' : '';
+      },
+      error: (error: { message?: string }) => {
+        this.loading = false;
+        this.searchResults = [];
+        this.errorMessage = error.message || 'Não foi possível buscar agora.';
+      },
     });
   }
 
-  closeMovieExistsDBMessage() {
-    this.movieExistsDB = false;
-    this.movieExistsDBMessage = '';
+  addMovieToDb(movie: MovieShort): void {
+    this.notice = '';
+    this.errorMessage = '';
+    this.loading = true;
+    this.dbService.getMovieById(movie.imdbID).subscribe((exists) => {
+      if (exists) {
+        this.loading = false;
+        this.notice = `"${movie.Title}" já está nos seus posts.`;
+        return;
+      }
+
+      this.dbService.postMovie(movie).subscribe({
+        next: () => {
+          this.router.navigate(['/']);
+        },
+        error: (error: { message?: string }) => {
+          this.loading = false;
+          this.errorMessage = error.message || 'Não foi possível salvar o post.';
+        },
+      });
+    });
   }
 
-  closeMmovieNotFoundMessage() {
-    this.movieNotFound = false;
-    this.movieNotFoundMessage = '';
+  hidePoster(imdbID: string): void {
+    this.brokenPosters.add(imdbID);
   }
 
-  closEerrorRequestsMessage() {
-    this.errorRequests = false;
-    this.errorRequestsMessage = '';
+  shownPoster(movie: MovieShort): string | null {
+    if (this.brokenPosters.has(movie.imdbID)) {
+      return null;
+    }
+    return posterUrl(movie.Poster);
+  }
+
+  resultLabel(): string {
+    return this.searchResults.length === 1 ? '1 resultado' : `${this.searchResults.length} resultados`;
+  }
+
+  trackByImdb(_: number, movie: MovieShort): string {
+    return movie.imdbID;
   }
 }

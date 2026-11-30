@@ -1,25 +1,73 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
-import { MovieShort, MovieFull } from '../models/movie';
+import { Observable, throwError } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { MovieFull, MovieShort, OmdbSearchResponse } from '../models/movie';
+
+const MISSING_KEY_MESSAGE =
+  'A chave da OMDb não está configurada. Defina OMDB_API_KEY (veja .env.example) e rode o projeto de novo. Na Vercel, cadastre a variável e faça um novo deploy.';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ApiService {
-  private apiUrl = 'https://www.omdbapi.com';
-  private apiKey = '2b2fccd0';
+  private apiUrl = 'https://www.omdbapi.com/';
 
   constructor(private http: HttpClient) {}
 
+  isConfigured(): boolean {
+    return this.apiKey().length > 0;
+  }
+
   searchMovies(searchTerm: string): Observable<MovieShort[]> {
-    return this.http
-      .get(`${this.apiUrl}?s=${searchTerm}&apikey=${this.apiKey}`)
-      .pipe(map((response: any) => response.Search));
+    const key = this.apiKey();
+    if (!key) {
+      return throwError(() => new Error(MISSING_KEY_MESSAGE));
+    }
+
+    const url = `${this.apiUrl}?s=${encodeURIComponent(searchTerm)}&apikey=${encodeURIComponent(key)}`;
+    return this.http.get<OmdbSearchResponse>(url).pipe(
+      map((response) => {
+        if (response.Response === 'False') {
+          if (response.Error === 'Movie not found!') {
+            return [];
+          }
+          throw new Error(this.translateError(response.Error));
+        }
+        return response.Search ?? [];
+      })
+    );
   }
 
   getMovieDetails(imdbID: string): Observable<MovieFull> {
-    const url = `${this.apiUrl}?i=${imdbID}&apikey=${this.apiKey}`;
-    return this.http.get<MovieFull>(url);
+    const key = this.apiKey();
+    if (!key) {
+      return throwError(() => new Error(MISSING_KEY_MESSAGE));
+    }
+
+    const url = `${this.apiUrl}?i=${encodeURIComponent(imdbID)}&plot=full&apikey=${encodeURIComponent(key)}`;
+    return this.http.get<MovieFull>(url).pipe(
+      map((movie) => {
+        if (movie.Response === 'False') {
+          throw new Error(this.translateError(movie.Error));
+        }
+        return movie;
+      })
+    );
+  }
+
+  private apiKey(): string {
+    return (window.__ENV?.OMDB_API_KEY ?? '').trim();
+  }
+
+  private translateError(error?: string): string {
+    switch (error) {
+      case 'Invalid API key!':
+        return 'A chave da OMDb é inválida. Confira o valor de OMDB_API_KEY.';
+      case 'Movie not found!':
+        return 'Título não encontrado.';
+      default:
+        return error || 'Não foi possível consultar a OMDb agora.';
+    }
   }
 }

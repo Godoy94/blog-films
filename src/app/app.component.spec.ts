@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { RouterTestingModule } from '@angular/router/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { AppComponent } from './app.component';
 
 describe('AppComponent', () => {
   beforeEach(() => TestBed.configureTestingModule({
-    declarations: [AppComponent]
+    imports: [RouterTestingModule],
+    declarations: [AppComponent],
+    schemas: [NO_ERRORS_SCHEMA]
   }));
 
   it('should create the app', () => {
@@ -18,10 +22,11 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('blog-filmes');
   });
 
-  it('should render title', () => {
+  it('should render the main landmark', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.content span')?.textContent).toContain('blog-filmes app is running!');
+    const main = fixture.nativeElement.querySelector('main') as HTMLElement;
+    expect(main).toBeTruthy();
+    expect(main.id).toBe('conteudo');
   });
 });

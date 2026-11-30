@@ -1,8 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { MovieShort, posterUrl, typeLabel } from 'src/app/models/movie';
 import { DbService } from 'src/app/services/db.service';
-import { MovieShort } from 'src/app/models/movie';
-import { Router } from '@angular/router';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-posts-list',
@@ -11,15 +9,15 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 })
 export class PostsListComponent implements OnInit {
   movies: MovieShort[] = [];
-  loading: boolean = false;
-  errorRequests: boolean = false;
-  errorRequestsMessage: string = '';
+  loading = false;
+  errorMessage = '';
+  pendingDeleteId: string | null = null;
+  brokenPosters = new Set<string>();
 
-  constructor(
-    private dbService: DbService,
-    private router: Router,
-    private http: HttpClient
-  ) {}
+  posterUrl = posterUrl;
+  typeLabel = typeLabel;
+
+  constructor(private dbService: DbService) {}
 
   ngOnInit(): void {
     this.getMovies();
@@ -27,43 +25,56 @@ export class PostsListComponent implements OnInit {
 
   getMovies(): void {
     this.loading = true;
-    this.dbService.getMovies().subscribe(
-      (movies) => {
+    this.errorMessage = '';
+    this.dbService.getMovies().subscribe({
+      next: (movies) => {
         this.movies = movies;
-        this.loading = false; 
+        this.loading = false;
       },
-      (error: HttpErrorResponse) => {
-        console.error('Error getting movies:', error);
-        this.loading = false; 
-        this.errorRequests = true; 
-        this.errorRequestsMessage = error.message;
-      }
-    );
+      error: () => {
+        this.loading = false;
+        this.errorMessage = 'Não foi possível carregar os posts.';
+      },
+    });
   }
 
-  deletePost(id: string) {
+  askDelete(movie: MovieShort): void {
+    this.pendingDeleteId = movie.id ?? null;
+  }
+
+  cancelDelete(): void {
+    this.pendingDeleteId = null;
+  }
+
+  confirmDelete(movie: MovieShort): void {
+    if (!movie.id) {
+      return;
+    }
     this.loading = true;
-    this.http.delete(`http://localhost:3000/posts/${id}`).subscribe(
-      () => {
-        setTimeout(() => {
-          this.getMovies();
-        }, 1500);
+    this.dbService.deleteMovie(movie.id).subscribe({
+      next: () => {
+        this.pendingDeleteId = null;
+        this.getMovies();
       },
-      (error: HttpErrorResponse) => {
-        console.error('Error deleting post:', error.status, error.statusText);
-        this.loading = false; 
-        this.errorRequests = true; 
-        this.errorRequestsMessage = error.message;
-      }
-    );
+      error: () => {
+        this.loading = false;
+        this.errorMessage = 'Não foi possível excluir o post.';
+      },
+    });
   }
 
-  navigateToDetails(imdbID: string) {
-    this.router.navigate(['/details-post', imdbID]);
+  hidePoster(imdbID: string): void {
+    this.brokenPosters.add(imdbID);
   }
 
-  closEerrorRequestsMessage() {
-    this.errorRequests = false;
-    this.errorRequestsMessage = '';
+  shownPoster(movie: MovieShort): string | null {
+    if (this.brokenPosters.has(movie.imdbID)) {
+      return null;
+    }
+    return posterUrl(movie.Poster);
+  }
+
+  trackById(_: number, movie: MovieShort): string {
+    return movie.id || movie.imdbID;
   }
 }
