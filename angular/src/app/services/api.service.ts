@@ -1,11 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { findSample, searchSamples } from '../data/samples';
 import { MovieFull, MovieShort, OmdbSearchResponse } from '../models/movie';
 
-const MISSING_KEY_MESSAGE =
-  'A chave da OMDb não está configurada. Defina OMDB_API_KEY (veja .env.example) e rode o projeto de novo. Na Vercel, cadastre a variável e faça um novo deploy.';
+const SAMPLE_MISS_MESSAGE =
+  'Esse título não está na amostra local. Defina OMDB_API_KEY para buscar a ficha na OMDb.';
 
 @Injectable({
   providedIn: 'root',
@@ -22,7 +23,7 @@ export class ApiService {
   searchMovies(searchTerm: string): Observable<MovieShort[]> {
     const key = this.apiKey();
     if (!key) {
-      return throwError(() => new Error(MISSING_KEY_MESSAGE));
+      return of(searchSamples(searchTerm));
     }
 
     const url = `${this.apiUrl}?s=${encodeURIComponent(searchTerm)}&apikey=${encodeURIComponent(key)}`;
@@ -42,7 +43,11 @@ export class ApiService {
   getMovieDetails(imdbID: string): Observable<MovieFull> {
     const key = this.apiKey();
     if (!key) {
-      return throwError(() => new Error(MISSING_KEY_MESSAGE));
+      const sample = findSample(imdbID);
+      if (!sample) {
+        return throwError(() => new Error(SAMPLE_MISS_MESSAGE));
+      }
+      return of(sample);
     }
 
     const url = `${this.apiUrl}?i=${encodeURIComponent(imdbID)}&plot=full&apikey=${encodeURIComponent(key)}`;

@@ -52,7 +52,7 @@ export class NewPostComponent implements OnInit {
       next: (results) => {
         this.loading = false;
         this.searchResults = results;
-        this.notice = results.length === 0 ? 'Nenhum título encontrado para essa busca.' : '';
+        this.notice = results.length === 0 ? this.emptyResultNotice() : '';
       },
       error: (error: { message?: string }) => {
         this.loading = false;
@@ -98,6 +98,13 @@ export class NewPostComponent implements OnInit {
 
   resultLabel(): string {
     return this.searchResults.length === 1 ? '1 resultado' : `${this.searchResults.length} resultados`;
+  }
+
+  private emptyResultNotice(): string {
+    if (this.apiReady) {
+      return 'Nenhum título encontrado para essa busca.';
+    }
+    return 'Nenhum título da amostra combina com essa busca. Com a chave da OMDb, a pesquisa alcança o catálogo inteiro.';
   }
 
   trackByImdb(_: number, movie: MovieShort): string {

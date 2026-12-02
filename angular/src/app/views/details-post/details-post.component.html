@@ -13,6 +13,10 @@
 
   <app-message *ngIf="errorMessage" kind="danger" [message]="errorMessage" (closed)="errorMessage = ''"></app-message>
 
+  <p class="note" *ngIf="movieDetails && !loading && !apiReady">
+    Esta ficha veio da amostra que acompanha o projeto. Com <code>OMDB_API_KEY</code>, os detalhes são buscados na OMDb.
+  </p>
+
   <article class="detail" *ngIf="movieDetails && !loading">
     <div class="detail__poster">
       <img

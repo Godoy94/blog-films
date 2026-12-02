@@ -19,4 +19,10 @@ describe('NotFoundComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should explain that the address does not exist', () => {
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Página não encontrada');
+    expect(text).toContain('Ir para os posts');
+  });
 });

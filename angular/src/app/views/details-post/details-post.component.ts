@@ -44,6 +44,10 @@ export class DetailsPostComponent implements OnInit, OnDestroy {
     this.paramsSub?.unsubscribe();
   }
 
+  get apiReady(): boolean {
+    return this.apiService.isConfigured();
+  }
+
   getMovieDetails(): void {
     this.loading = true;
     this.errorMessage = '';

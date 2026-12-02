@@ -1,15 +1,18 @@
 # See http://help.github.com/ignore-files/ for more about ignoring files.
 
-# Compiled output
-/dist
-/tmp
-/out-tsc
-/bazel-out
-
-# Node
-/node_modules
-npm-debug.log
-yarn-error.log
+# Dependencies and build output
+node_modules/
+dist/
+tmp/
+out-tsc/
+bazel-out/
+coverage/
+.angular/
+.sass-cache/
+connect.lock
+libpeerconnection.log
+testem.log
+typings/
 
 # IDEs and editors
 .idea/
@@ -28,20 +31,15 @@ yarn-error.log
 !.vscode/extensions.json
 .history/*
 
-# Miscellaneous
-/.angular/cache
-.sass-cache/
-/connect.lock
-/coverage
-/libpeerconnection.log
-testem.log
-/typings
-
 # System files
 .DS_Store
 Thumbs.db
+*.log
+npm-debug.log
+yarn-error.log
 
 # Local secrets and the generated OMDb key
 .env
 .env.local
-src/assets/env.js
+.env.*.local
+angular/src/assets/env.js

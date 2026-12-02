@@ -19,4 +19,11 @@ describe('HeaderComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should offer the posts and the new post links', () => {
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Blog Filmes');
+    expect(text).toContain('Posts');
+    expect(text).toContain('Novo post');
+  });
 });

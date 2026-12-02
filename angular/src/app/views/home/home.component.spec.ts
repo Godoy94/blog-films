@@ -21,4 +21,10 @@ describe('HomeComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should present the recent posts and a way to add one', () => {
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Posts recentes');
+    expect(text).toContain('Novo post');
+  });
 });

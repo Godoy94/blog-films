@@ -8,7 +8,7 @@
   </div>
 
   <p class="note" *ngIf="!apiReady">
-    A busca precisa da variável <code>OMDB_API_KEY</code>. No computador, copie <code>.env.example</code> para <code>.env</code> e reinicie o servidor. Na Vercel, cadastre a variável e gere um novo deploy. Os posts já salvos continuam disponíveis.
+    Sem <code>OMDB_API_KEY</code>, a busca usa a amostra que vem com o projeto. Para o catálogo completo, copie <code>.env.example</code> para <code>.env</code>, preencha a chave e suba o servidor de novo. Na Vercel, cadastre a variável e gere um novo deploy. Os posts já salvos continuam disponíveis.
   </p>
 
   <form class="search-panel" role="search" (ngSubmit)="searchMovies()">

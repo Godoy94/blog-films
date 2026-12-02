@@ -1,14 +1,18 @@
 /**
  * Writes src/assets/env.js from OMDB_API_KEY.
- * Shell env wins over .env so Vercel can inject the key at build time.
+ * Shell env wins, then angular/.env, then the monorepo root .env,
+ * so Vercel can inject the key at build time and a single root file also works.
  */
 const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const envPath = path.join(root, '.env');
 
-if (fs.existsSync(envPath)) {
+function readEnvFile(envPath) {
+  const found = {};
+  if (!fs.existsSync(envPath)) {
+    return found;
+  }
   const text = fs.readFileSync(envPath, 'utf8');
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -27,13 +31,19 @@ if (fs.existsSync(envPath)) {
     ) {
       value = value.slice(1, -1);
     }
-    if (process.env[key] === undefined) {
-      process.env[key] = value;
-    }
+    found[key] = value;
   }
+  return found;
 }
 
-const apiKey = (process.env.OMDB_API_KEY || '').trim();
+const fromRoot = readEnvFile(path.join(root, '..', '.env'));
+const fromLocal = readEnvFile(path.join(root, '.env'));
+const apiKey = (
+  process.env.OMDB_API_KEY ||
+  fromLocal.OMDB_API_KEY ||
+  fromRoot.OMDB_API_KEY ||
+  ''
+).trim();
 const escaped = apiKey
   .replace(/\\/g, '\\\\')
   .replace(/'/g, "\\'")
@@ -48,5 +58,5 @@ fs.writeFileSync(dest, `window.__ENV = { OMDB_API_KEY: '${escaped}' };\n`);
 if (apiKey) {
   console.log('OMDB_API_KEY loaded into src/assets/env.js');
 } else {
-  console.log('OMDB_API_KEY is empty. The app will run and explain how to set it. See .env.example.');
+  console.log('OMDB_API_KEY is empty. Search and details use the bundled sample. See .env.example.');
 }
