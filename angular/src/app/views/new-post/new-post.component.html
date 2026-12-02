@@ -1,0 +1,68 @@
+<section class="container page">
+  <div class="page-heading">
+    <div>
+      <h1>Novo post</h1>
+      <p class="lede">Busque um filme ou uma série e salve o título na sua lista.</p>
+    </div>
+    <a routerLink="/" class="btn btn-outline-secondary">Voltar</a>
+  </div>
+
+  <p class="note" *ngIf="!apiReady">
+    Sem <code>OMDB_API_KEY</code>, a busca usa a amostra que vem com o projeto. Para o catálogo completo, copie <code>.env.example</code> para <code>.env</code>, preencha a chave e suba o servidor de novo. Na Vercel, cadastre a variável e gere um novo deploy. Os posts já salvos continuam disponíveis.
+  </p>
+
+  <form class="search-panel" role="search" (ngSubmit)="searchMovies()">
+    <label for="busca">Buscar filme ou série</label>
+    <div class="search-form">
+      <input
+        id="busca"
+        name="busca"
+        type="search"
+        class="form-control"
+        [(ngModel)]="searchTerm"
+        placeholder="Ex.: Interestelar"
+        [disabled]="loading"
+        autocomplete="off"
+      />
+      <button class="btn btn-primary" type="submit" [disabled]="loading">
+        {{ loading ? 'Buscando…' : 'Buscar' }}
+      </button>
+    </div>
+  </form>
+
+  <div *ngIf="loading" class="loading-wrap">
+    <app-loading-spinner></app-loading-spinner>
+  </div>
+
+  <app-message *ngIf="notice" [message]="notice" (closed)="notice = ''"></app-message>
+  <app-message *ngIf="errorMessage" kind="danger" [message]="errorMessage" (closed)="errorMessage = ''"></app-message>
+
+  <p class="result-count" *ngIf="!loading && searchResults.length">{{ resultLabel() }}</p>
+
+  <ul class="result-list" *ngIf="searchResults.length">
+    <li *ngFor="let movie of searchResults; trackBy: trackByImdb">
+      <article class="result">
+        <div class="result__media">
+          <img
+            *ngIf="shownPoster(movie) as src"
+            [src]="src"
+            [alt]="'Pôster de ' + movie.Title"
+            (error)="hidePoster(movie.imdbID)"
+          />
+          <div *ngIf="!shownPoster(movie)" class="poster-fallback" role="img" [attr.aria-label]="'Sem pôster para ' + movie.Title">
+            Sem pôster
+          </div>
+        </div>
+        <div class="result__body">
+          <div>
+            <p class="eyebrow">{{ typeLabel(movie.Type) }} · {{ movie.Year }}</p>
+            <h2>{{ movie.Title }}</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" (click)="addMovieToDb(movie)" [disabled]="loading">
+            Adicionar<span class="visually-hidden"> {{ movie.Title }}</span>
+          </button>
+        </div>
+      </article>
+    </li>
+  </ul>
+</section>
